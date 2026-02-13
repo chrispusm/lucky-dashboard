@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login - School Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="login-container">
+    <h2>School Dashboard Login</h2>
+    <form id="loginForm">
+        <input type="text" id="username" placeholder="Username" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+    </form>
+    <p id="loginError" style="color:red;"></p>
+</div>
+
+<script>
+const loginForm = document.getElementById("loginForm");
+const loginError = document.getElementById("loginError");
+
+// Simple front-end authentication (not for production)
+const USERS = [
+    { username: "admin", password: "admin123" },
+    { username: "teacher", password: "teacher123" }
+];
+
+loginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+    const user = USERS.find(u => u.username === username && u.password === password);
+    if(user){
+        localStorage.setItem("loggedInUser", username);
+        window.location.href = "index.html"; // redirect to dashboard
+    } else {
+        loginError.innerText = "Invalid username or password!";
+    }
+});
+</script>
+</body>
+</html>

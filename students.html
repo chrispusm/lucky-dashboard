@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Students</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+    <div class="sidebar">
+        <button id="toggleSidebar">☰</button>
+        <h2>School Admin</h2>
+        <ul>
+            <li><a href="index.html">Dashboard</a></li>
+            <li><a href="students.html" class="active">Students</a></li>
+            <li><a href="teachers.html">Teachers</a></li>
+            <li><a href="classes.html">Classes</a></li>
+        </ul>
+    </div>
+    <div class="main">
+        <button id="darkModeToggle">🌙 Dark Mode</button>
+        <h1>Students</h1>
+        <button id="exportStudents">Export Students CSV</button>
+        <input type="text" id="searchInput" placeholder="Search students...">
+        <form id="studentForm">
+            <input type="text" id="studentName" placeholder="Student Name" required>
+            <input type="text" id="studentClass" placeholder="Class" required>
+            <input type="number" id="studentAge" placeholder="Age" required>
+            <button type="submit">Add Student</button>
+        </form>
+        <table>
+            <tr><th>ID</th><th>Name</th><th>Class</th><th>Age</th><th>Action</th></tr>
+        </table>
+    </div>
+</div>
+
+<script>
+const sidebar = document.querySelector(".sidebar");
+document.getElementById("toggleSidebar").addEventListener("click", ()=>sidebar.classList.toggle("collapsed"));
+document.getElementById("darkModeToggle").addEventListener("click", ()=>document.body.classList.toggle("dark-mode"));
+
+let editingIndex = null;
+let students = JSON.parse(localStorage.getItem("students")) || [];
+const form = document.getElementById("studentForm");
+const table = document.querySelector("table");
+const searchInput = document.getElementById("searchInput");
+
+function saveAndUpdateDashboard() {
+    localStorage.setItem("students", JSON.stringify(students));
+    renderTable();
+    if(typeof updateCounts === 'function') updateCounts();
+    if(typeof renderCharts === 'function') renderCharts();
+}
+
+form.addEventListener("submit", e=>{
+    e.preventDefault();
+    const name=document.getElementById("studentName").value;
+    const studentClass=document.getElementById("studentClass").value;
+    const age=document.getElementById("studentAge").value;
+    if(editingIndex===null) students.push({name,studentClass,age});
+    else { students[editingIndex]={name,studentClass,age}; editingIndex=null;}
+    form.reset();
+    saveAndUpdateDashboard();
+});
+
+function renderTable() {
+    table.innerHTML=`<tr><th>ID</th><th>Name</th><th>Class</th><th>Age</th><th>Action</th></tr>`;
+    students.forEach((s,i)=>{
+        const row=table.insertRow();
+        row.insertCell(0).innerText=i+1;
+        row.insertCell(1).innerText=s.name;
+        row.insertCell(2).innerText=s.studentClass;
+        row.insertCell(3).innerText=s.age;
+
+        const actionCell=row.insertCell(4);
+        const editBtn=document.createElement("button"); 
+        editBtn.innerText="Edit"; 
+        editBtn.onclick=()=>{document.getElementById("studentName").value=s.name;document.getElementById("studentClass").value=s.studentClass;document.getElementById("studentAge").value=s.age; editingIndex=i;};
+        const deleteBtn=document.createElement("button"); 
+        deleteBtn.innerText="Delete"; 
+        deleteBtn.classList.add("delete");
+        deleteBtn.onclick=()=>{students.splice(i,1); saveAndUpdateDashboard();};
+        actionCell.appendChild(editBtn);
+        actionCell.appendChild(deleteBtn);
+    });
+}
+
+searchInput.addEventListener("input", ()=>{
+    const query=searchInput.value.toLowerCase();
+    for(let i=1;i<table.rows.length;i++){
+        const row=table.rows[i];
+        row.style.display=row.cells[1].innerText.toLowerCase().includes(query) || row.cells[2].innerText.toLowerCase().includes(query) ? "" : "none";
+    }
+});
+
+// Export CSV
+document.getElementById("exportStudents").addEventListener("click", ()=>{
+    if(students.length===0){alert("No students to export!"); return;}
+    const csv=[["ID","Name","Class","Age"],...students.map((s,i)=>[i+1,s.name,s.studentClass,s.age])]
+        .map(e=>e.join(",")).join("\n");
+    const blob=new Blob([csv],{type:"text/csv"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download="students.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+});
+
+renderTable();
+</script>
+</body>
+<div id="notification"></div>
+<script>
+function showNotification(message) {
+    const note = document.getElementById("notification");
+    note.innerText = message;
+    note.classList.add("show");
+    setTimeout(()=>note.classList.remove("show"), 2000);
+}
+
+// Example usage in CRUD functions:
+// After add/edit/delete:
+// showNotification("Student added successfully!");
+</script>
+<script>
+const loggedInUser = localStorage.getItem("loggedInUser");
+if(!loggedInUser){
+    window.location.href = "login.html"; // redirect if not logged in
+}
+</script>
+
+</html>

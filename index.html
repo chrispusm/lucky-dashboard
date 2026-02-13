@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>School Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+    <div class="sidebar">
+        <button id="toggleSidebar">☰</button>
+        <h2>School Admin</h2>
+        <ul>
+            <li><a href="index.html" class="active">Dashboard</a></li>
+            <li><a href="students.html">Students</a></li>
+            <li><a href="teachers.html">Teachers</a></li>
+            <li><a href="classes.html">Classes</a></li>
+        </ul>
+    </div>
+
+    <div class="main">
+        <button id="darkModeToggle">🌙 Dark Mode</button>
+        <h1>Dashboard</h1>
+        <div class="cards-container">
+            <div class="card students">
+                <h3>Total Students</h3>
+                <p id="totalStudents">0</p>
+            </div>
+            <div class="card teachers">
+                <h3>Total Teachers</h3>
+                <p id="totalTeachers">0</p>
+            </div>
+            <div class="card classes">
+                <h3>Total Classes</h3>
+                <p id="totalClasses">0</p>
+            </div>
+            <div class="card">
+                <h3>Students per Class</h3>
+                <canvas id="studentsChart"></canvas>
+            </div>
+            <div class="card">
+                <h3>Teachers per Subject</h3>
+                <canvas id="teachersChart"></canvas>
+            </div>
+            <div class="card">
+                <h3>Classes per Teacher</h3>
+                <canvas id="classesChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const sidebar = document.querySelector(".sidebar");
+document.getElementById("toggleSidebar").addEventListener("click", ()=>sidebar.classList.toggle("collapsed"));
+
+document.getElementById("darkModeToggle").addEventListener("click", ()=>{
+    document.body.classList.toggle("dark-mode");
+});
+
+function updateCounts() {
+    const students = JSON.parse(localStorage.getItem("students")) || [];
+    const teachers = JSON.parse(localStorage.getItem("teachers")) || [];
+    const classesData = JSON.parse(localStorage.getItem("classes")) || [];
+
+    document.getElementById("totalStudents").innerText = students.length;
+    document.getElementById("totalTeachers").innerText = teachers.length;
+    document.getElementById("totalClasses").innerText = classesData.length;
+}
+
+let studentsChart, teachersChart, classesChart;
+function renderCharts() {
+    const students = JSON.parse(localStorage.getItem("students")) || [];
+    const teachers = JSON.parse(localStorage.getItem("teachers")) || [];
+    const classesData = JSON.parse(localStorage.getItem("classes")) || [];
+
+    if(studentsChart) studentsChart.destroy();
+    if(teachersChart) teachersChart.destroy();
+    if(classesChart) classesChart.destroy();
+
+    const studentClassCounts = {};
+    students.forEach(s => studentClassCounts[s.studentClass] = (studentClassCounts[s.studentClass] || 0) + 1);
+    studentsChart = new Chart(document.getElementById("studentsChart"), {
+        type:'pie',
+        data:{labels:Object.keys(studentClassCounts), datasets:[{data:Object.values(studentClassCounts), backgroundColor:['#2563eb','#16a34a','#f59e0b','#dc2626','#8b5cf6','#14b8a6'], borderColor:'white', borderWidth:2}]},
+        options:{responsive:true, plugins:{legend:{position:'bottom'}, tooltip:{enabled:true, callbacks:{label: ctx=>ctx.label + ': ' + ctx.raw + ' students'}}}, animation:{duration:800}}
+    });
+
+    const teacherSubjectCounts = {};
+    teachers.forEach(t => teacherSubjectCounts[t.subject] = (teacherSubjectCounts[t.subject] || 0) + 1);
+    teachersChart = new Chart(document.getElementById("teachersChart"), {
+        type:'pie',
+        data:{labels:Object.keys(teacherSubjectCounts), datasets:[{data:Object.values(teacherSubjectCounts), backgroundColor:['#16a34a','#2563eb','#f59e0b','#dc2626','#8b5cf6','#14b8a6'], borderColor:'white', borderWidth:2}]},
+        options:{responsive:true, plugins:{legend:{position:'bottom'}, tooltip:{enabled:true, callbacks:{label: ctx=>ctx.label + ': ' + ctx.raw + ' teachers'}}}, animation:{duration:800}}
+    });
+
+    const classesPerTeacher = {};
+    classesData.forEach(c => classesPerTeacher[c.teacher] = (classesPerTeacher[c.teacher] || 0) + 1);
+    classesChart = new Chart(document.getElementById("classesChart"), {
+        type:'bar',
+        data:{labels:Object.keys(classesPerTeacher), datasets:[{label:'Classes per Teacher', data:Object.values(classesPerTeacher), backgroundColor:'#f59e0b'}]},
+        options:{responsive:true, scales:{y:{beginAtZero:true}}, plugins:{tooltip:{enabled:true}}, animation:{duration:800}}
+    });
+}
+
+window.onload = ()=>{updateCounts(); renderCharts();}
+window.onfocus = ()=>{updateCounts(); renderCharts();}
+</script>
+<script>
+const loggedInUser = localStorage.getItem("loggedInUser");
+if(!loggedInUser){
+    window.location.href = "login.html"; // redirect if not logged in
+}
+</script>
+
+</body>
+</html>
